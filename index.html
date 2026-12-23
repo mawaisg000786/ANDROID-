@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANDROID Voice Assistant</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080d1b;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+header{
+ padding:25px 10px;
+ font-size:28px;
+ font-weight:bold;
+ letter-spacing:3px;
+ color:#39d5ff;
+}
+.subtitle{color:#9eacc5;font-size:14px}
+.circle{
+ width:190px;height:190px;
+ border:3px solid #16cfff;
+ border-radius:50%;
+ margin:65px auto 25px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:65px;
+ box-shadow:0 0 35px #087ca9;
+}
+.active{
+ animation:pulse 1.2s infinite;
+}
+@keyframes pulse{
+ 50%{box-shadow:0 0 65px #16cfff}
+}
+.status{font-size:18px;color:#36d5ff}
+button,select{
+ padding:14px 20px;
+ border:0;border-radius:12px;
+ margin:8px;
+ font-size:16px;
+}
+.start{background:#08b9ed;color:#001321;font-weight:bold}
+.stop{background:#303b50;color:white}
+select{background:#1d2b40;color:white}
+.panel{
+ margin:30px 20px;
+ padding:20px;
+ background:#131e32;
+ border-radius:15px;
+ text-align:left;
+}
+.panel h3{color:#39d5ff}
+#heard{color:#fff;min-height:25px}
+#reply{color:#a9e6ff;min-height:25px}
+.commands{font-size:14px;color:#bac7dc;line-height:2}
+footer{padding:20px;color:#73829b;font-size:12px}
+</style>
+</head>
+
+<body>
+
+<header>ANDROID</header>
+<div class="subtitle">YOUR PERSONAL VOICE ASSISTANT</div>
+
+<div class="circle" id="circle">🤖</div>
+
+<div class="status" id="status">Assistant is sleeping</div>
+
+<br>
+
+<button class="start" onclick="startAssistant()">
+🎤 START ANDROID
+</button>
+
+<button class="stop" onclick="stopAssistant()">
+STOP
+</button>
+
+<br>
+
+<select id="language">
+<option value="en-US">English</option>
+<option value="ur-PK">Urdu</option>
+</select>
+
+<div class="panel">
+<h3>YOU SAID</h3>
+<div id="heard">Waiting for your voice...</div>
+
+<h3>ANDROID REPLY</h3>
+<div id="reply">Hello! I am ANDROID.</div>
+</div>
+
+<div class="panel commands">
+<h3>VOICE COMMANDS</h3>
+Hey Android<br>
+What is the time?<br>
+What is today's date?<br>
+Open YouTube<br>
+Open Google<br>
+Open WhatsApp<br>
+Stop listening
+</div>
+
+<footer>
+ANDROID VOICE ASSISTANT<br>
+Created by M Awais Rajput
+</footer>
+
+<script>
+const statusText=document.getElementById("status");
+const heard=document.getElementById("heard");
+const reply=document.getElementById("reply");
+const circle=document.getElementById("circle");
+const language=document.getElementById("language");
+
+let recognition;
+let listening=false;
+let awake=false;
+
+const SpeechRecognition =
+ window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
+function speak(text){
+ reply.innerText=text;
+
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  let speech=new SpeechSynthesisUtterance(text);
+  speech.lang=language.value;
+  speech.rate=1;
+  speechSynthesis.speak(speech);
+ }
+}
+
+function startAssistant(){
+
+ if(!SpeechRecognition){
+  speak("Voice recognition is not supported. Please use Google Chrome.");
+  return;
+ }
+
+ if(listening)return;
+
+ recognition=new SpeechRecognition();
+ recognition.lang=language.value;
+ recognition.continuous=true;
+ recognition.interimResults=false;
+
+ listening=true;
+ awake=false;
+
+ statusText.innerText="Listening for Hey Android...";
+ circle.classList.add("active");
+
+ recognition.onresult=function(event){
+
+  let text=event.results[event.results.length-1][0].transcript;
+  text=text.toLowerCase().trim();
+
+  heard.innerText=text;
+
+  if(
+   text.includes("hey android") ||
+   text.includes("android") ||
+   text.includes("اے اینڈرائیڈ")
+  ){
+   awake=true;
+   statusText.innerText="ANDROID ACTIVATED";
+   speak("Hello! I am Android. How can I help you?");
+   return;
+  }
+
+  if(!awake)return;
+
+  processCommand(text);
+ };
+
+ recognition.onerror=function(event){
+  if(event.error==="not-allowed"){
+   listening=false;
+   statusText.innerText="Microphone permission required";
+  }
+ };
+
+ recognition.onend=function(){
+  if(listening){
+   try{recognition.start()}catch(e){}
+  }else{
+   circle.classList.remove("active");
+  }
+ };
+
+ try{
+  recognition.start();
+ }catch(e){
+  listening=false;
+  statusText.innerText="Please try again";
+ }
+}
+
+function stopAssistant(){
+ listening=false;
+ awake=false;
+
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+ }
+
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
+
+ circle.classList.remove("active");
+ statusText.innerText="Assistant stopped";
+}
+
+function processCommand(text){
+
+ if(
+  text.includes("stop listening") ||
+  text.includes("سو جاؤ")
+ ){
+  stopAssistant();
+  return;
+ }
+
+ if(
+  text.includes("time") ||
+  text.includes("وقت")
+ ){
+  speak("The time is "+new Date().toLocaleTimeString());
+  return;
+ }
+
+ if(
+  text.includes("date") ||
+  text.includes("تاریخ")
+ ){
+  speak("Today's date is "+new Date().toLocaleDateString());
+  return;
+ }
+
+ if(
+  text.includes("youtube") ||
+  text.includes("یوٹیوب")
+ ){
+  speak("Opening YouTube");
+  window.open("https://www.youtube.com","_blank");
+  return;
+ }
+
+ if(
+  text.includes("google") ||
+  text.includes("گوگل")
+ ){
+  speak("Opening Google");
+  window.open("https://www.google.com","_blank");
+  return;
+ }
+
+ if(
+  text.includes("whatsapp") ||
+  text.includes("واٹس ایپ")
+ ){
+  speak("Opening WhatsApp");
+  window.open("https://web.whatsapp.com","_blank");
+  return;
+ }
+
+ speak("Sorry, I did not understand. Please try another command.");
+}
+
+language.addEventListener("change",function(){
+ if(listening){
+  stopAssistant();
+  speak("Language changed. Please start Android again.");
+ }
+});
+</script>
+
+</body>
+</html>
